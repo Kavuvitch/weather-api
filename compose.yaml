@@ -1,0 +1,12 @@
+services:
+  weather-api:
+    build: .
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      DATABASE_URL: "sqlite:////data/weather.db"
+    volumes:
+      - weather_data:/data
+
+volumes:
+  weather_data:

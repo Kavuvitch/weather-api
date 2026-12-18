@@ -1,0 +1,85 @@
+2026-12-15 21:40:46,466 | INFO | Fetching weather for city: Moscow
+2026-12-15 21:40:47,958 | INFO | Fetching weather for city: zzzzzzzzzzz
+2026-12-15 21:40:49,009 | WARNING | CITY_NOT_FOUND | City 'zzzzzzzzzzz' not found
+2026-12-15 21:40:49,010 | INFO | GET /weather/current | 404 | 1.053 s
+2026-12-15 21:40:49,021 | INFO | Weather received for Moscow
+2026-12-15 21:40:49,032 | INFO | GET /weather/current | 200 | 2.568 s
+2026-12-15 21:41:01,247 | INFO | GET /cities | 200 | 0.012 s
+2026-12-18 23:47:33,567 | INFO | GET / | 200 | 0.008 s
+2026-12-18 23:47:33,588 | INFO | POST /cities | 201 | 0.008 s
+2026-12-18 23:47:33,592 | INFO | GET /cities/1 | 200 | 0.002 s
+2026-12-18 23:47:33,596 | INFO | GET /cities | 200 | 0.002 s
+2026-12-18 23:47:33,616 | INFO | POST /cities | 201 | 0.009 s
+2026-12-18 23:47:33,624 | INFO | PUT /cities/1 | 200 | 0.006 s
+2026-12-18 23:47:33,632 | INFO | PATCH /cities/1 | 200 | 0.006 s
+2026-12-18 23:47:33,639 | INFO | DELETE /cities/1 | 204 | 0.005 s
+2026-12-18 23:47:33,642 | WARNING | CITY_NOT_FOUND | City with ID 1 not found
+2026-12-18 23:47:33,642 | INFO | GET /cities/1 | 404 | 0.002 s
+2026-12-18 23:47:33,654 | WARNING | Validation failed: /cities
+2026-12-18 23:47:33,654 | INFO | POST /cities | 422 | 0.001 s
+2026-12-18 23:47:33,671 | WARNING | Validation failed: /weather/current
+2026-12-18 23:47:33,672 | INFO | GET /weather/current | 422 | 0.001 s
+2026-12-18 23:47:33,704 | INFO | POST /cities | 201 | 0.010 s
+2026-12-18 23:47:33,711 | INFO | GET /cities/1/weather | 200 | 0.003 s
+2026-12-18 23:47:33,728 | ERROR | WEATHER_TIMEOUT | Weather service timed out
+Traceback (most recent call last):
+  File "C:\Users\kaveg\PycharmProjects\weather-api\.venv\Lib\site-packages\starlette\_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "C:\Users\kaveg\PycharmProjects\weather-api\.venv\Lib\site-packages\fastapi\routing.py", line 162, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "C:\Users\kaveg\PycharmProjects\weather-api\.venv\Lib\site-packages\fastapi\routing.py", line 763, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<3 lines>...
+    )
+    ^
+  File "C:\Users\kaveg\PycharmProjects\weather-api\.venv\Lib\site-packages\fastapi\routing.py", line 382, in run_endpoint_function
+    return await dependant.call(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\kaveg\PycharmProjects\weather-api\main.py", line 119, in current_weather
+    return await get_weather(city, unit)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\kaveg\PycharmProjects\weather-api\tests\test_api.py", line 205, in fake_get_weather
+    raise WeatherTimeoutError()
+exceptions.WeatherTimeoutError: Weather service timed out
+2026-12-18 23:47:33,750 | INFO | GET /weather/current | 504 | 0.022 s
+2026-12-19 00:15:43,267 | INFO | GET / | 200 | 0.001 s
+2026-12-19 00:15:43,290 | INFO | POST /cities | 201 | 0.009 s
+2026-12-19 00:15:43,296 | INFO | GET /cities/1 | 200 | 0.003 s
+2026-12-19 00:15:43,300 | INFO | GET /cities | 200 | 0.002 s
+2026-12-19 00:15:43,319 | INFO | POST /cities | 201 | 0.007 s
+2026-12-19 00:15:43,333 | INFO | PUT /cities/1 | 200 | 0.012 s
+2026-12-19 00:15:43,348 | INFO | PATCH /cities/1 | 200 | 0.009 s
+2026-12-19 00:15:43,355 | INFO | DELETE /cities/1 | 204 | 0.005 s
+2026-12-19 00:15:43,363 | WARNING | CITY_NOT_FOUND | City with ID 1 not found
+2026-12-19 00:15:43,364 | INFO | GET /cities/1 | 404 | 0.005 s
+2026-12-19 00:15:43,389 | WARNING | Validation failed: /cities
+2026-12-19 00:15:43,389 | INFO | POST /cities | 422 | 0.002 s
+2026-12-19 00:15:43,406 | WARNING | Validation failed: /weather/current
+2026-12-19 00:15:43,407 | INFO | GET /weather/current | 422 | 0.002 s
+2026-12-19 00:15:43,435 | INFO | POST /cities | 201 | 0.010 s
+2026-12-19 00:15:43,444 | INFO | GET /cities/1/weather | 200 | 0.003 s
+2026-12-19 00:15:43,463 | ERROR | WEATHER_TIMEOUT | Weather service timed out
+Traceback (most recent call last):
+  File "C:\Users\kaveg\PycharmProjects\weather-api\.venv\Lib\site-packages\starlette\_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "C:\Users\kaveg\PycharmProjects\weather-api\.venv\Lib\site-packages\fastapi\routing.py", line 162, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "C:\Users\kaveg\PycharmProjects\weather-api\.venv\Lib\site-packages\fastapi\routing.py", line 763, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<3 lines>...
+    )
+    ^
+  File "C:\Users\kaveg\PycharmProjects\weather-api\.venv\Lib\site-packages\fastapi\routing.py", line 382, in run_endpoint_function
+    return await dependant.call(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\kaveg\PycharmProjects\weather-api\main.py", line 119, in current_weather
+    return await get_weather(city, unit)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\kaveg\PycharmProjects\weather-api\tests\test_api.py", line 205, in fake_get_weather
+    raise WeatherTimeoutError()
+exceptions.WeatherTimeoutError: Weather service timed out
+2026-12-19 00:15:43,467 | INFO | GET /weather/current | 504 | 0.005 s
