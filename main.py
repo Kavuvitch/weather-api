@@ -8,6 +8,8 @@ from fastapi import (
     Response,
     Request
 )
+from pydantic import StringConstraints
+from typing import Annotated
 
 from sqlalchemy.orm import Session
 
@@ -110,10 +112,7 @@ def home():
     tags=["Weather"]
 )
 async def current_weather(
-    city: str = Query(
-        min_length=2,
-        max_length=100
-    ),
+    city: Annotated[str, Query(), StringConstraints(strip_whitespace=True, min_length=2, max_length=100)],
     unit: TemperatureUnit = TemperatureUnit.CELSIUS
 ):
     return await get_weather(city, unit)

@@ -44,8 +44,8 @@ async def get_weather(
             geo_response = await client.get(
                 geo_url,
                 params={
-                    "name": city,
-                    "count": 100 if country else 1,
+                    "name": city.strip(),
+                    "count": 100,
                     "language": "en"
                 }
             )
@@ -54,14 +54,18 @@ async def get_weather(
 
             geo_data = geo_response.json()
 
-            locations = geo_data.get("results", [])
+            locations = [
+                location for location in geo_data.get("results", [])
+                if location.get("name", "").casefold() == city.strip().casefold()
+            ]
 
             if country:
                 locations = [
                     location for location in locations
-                    if location.get(
-                        "country", ""
-                    ).casefold() == country.casefold()
+                    if country.strip().casefold() in {
+                        location.get("country", "").casefold(),
+                        location.get("country_code", "").casefold(),
+                    }
                 ]
 
             if not locations:

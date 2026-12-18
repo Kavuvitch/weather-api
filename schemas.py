@@ -1,5 +1,5 @@
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from enum import Enum
 
 
@@ -27,6 +27,11 @@ class CityCreate(BaseModel):
     name: str = Field(min_length=2, max_length=100)
     country: str = Field(min_length=2, max_length=100)
 
+    @field_validator("name", "country", mode="before")
+    @classmethod
+    def strip_whitespace(cls, value):
+        return value.strip() if isinstance(value, str) else value
+
 
 class CityResponse(CityCreate):
     id: int
@@ -45,3 +50,8 @@ class CityUpdate(BaseModel):
         min_length=2,
         max_length=100
     )
+
+    @field_validator("name", "country", mode="before")
+    @classmethod
+    def strip_whitespace(cls, value):
+        return value.strip() if isinstance(value, str) else value
