@@ -213,3 +213,11 @@ def test_weather_service_timeout(client, monkeypatch):
 
     assert response.status_code == 504
     assert response.json()["error"] == "WEATHER_TIMEOUT"
+
+def test_city_whitespace_is_trimmed_and_blank_rejected(client):
+    response = client.post("/cities", json={"name": "  London  ", "country": " GB "})
+    assert response.status_code == 201
+    assert response.json()["name"] == "London"
+    assert response.json()["country"] == "GB"
+    assert client.post("/cities", json={"name": "  ", "country": "GB"}).status_code == 422
+    assert client.get("/weather/current", params={"city": "  "}).status_code == 422
