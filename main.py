@@ -1,5 +1,6 @@
 
 import time
+from contextlib import asynccontextmanager
 
 from fastapi import (
     FastAPI,
@@ -19,7 +20,7 @@ from database import (
     Base,
     engine,
     get_db,
-    SessionLocal
+    initialize_database
 )
 
 from models import City
@@ -32,27 +33,32 @@ from schemas import (
     CityResponse
 )
 
-from exceptions import CityNotFoundError
+from exceptions import CityNotFoundError, CoordinatesRequiredError
 
 from error_handlers import register_error_handlers
 
 from logger import logger
 
-from weather_service import get_weather
+from weather_service import get_weather, search_locations, weather_at_location
 
 import crud
 
 
-Base.metadata.create_all(bind=engine)
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    await run_in_threadpool(initialize_database, app.state.db_engine)
+    yield
 
 
 app = FastAPI(
+    lifespan=lifespan,
     title="Weather REST API",
     description="REST API for real-time weather information",
     version="1.2.0"
 )
 
 
+app.state.db_engine = engine
 register_error_handlers(app)
 
 
@@ -224,32 +230,20 @@ def delete_city(
 
 # WEATHER BY CITY ID
 
-def get_saved_location(city_id: int):
-
-    with SessionLocal() as db:
-
-        city = crud.get_city(db, city_id)
-
-        if city is None:
-            raise CityNotFoundError(
-                f"City with ID {city_id} not found"
-            )
-
-        return city.name, city.country
-
-
-@app.get(
-    "/cities/{city_id}/weather",
-    response_model=WeatherResponse,
-    tags=["Cities"]
-)
-async def saved_city_weather(
-    city_id: int,
-    unit: TemperatureUnit = TemperatureUnit.CELSIUS
+@app.get("/locations", tags=["Weather"])
+async def find_locations(
+    city: Annotated[str, Query(), StringConstraints(strip_whitespace=True, min_length=2, max_length=100)],
+    country: str | None = None,
 ):
-    name, country = await run_in_threadpool(
-        get_saved_location,
-        city_id
-    )
+    return await search_locations(city, country)
 
-    return await get_weather(name, unit, country)
+
+@app.get("/cities/{city_id}/weather", response_model=WeatherResponse, tags=["Cities"])
+async def saved_city_weather(
+    city: City = Depends(get_city_or_404),
+    unit: TemperatureUnit = TemperatureUnit.CELSIUS,
+):
+    if city.latitude is None or city.longitude is None:
+        raise CoordinatesRequiredError()
+    return await weather_at_location({"name": city.name, "country": city.country,
+                                      "latitude": city.latitude, "longitude": city.longitude}, unit)

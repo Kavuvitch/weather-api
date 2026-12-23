@@ -41,9 +41,7 @@ def client(tmp_path, monkeypatch):
     # Подменяем обычную зависимость FastAPI.
     main.app.dependency_overrides[get_db] = override_get_db
 
-    # Маршрут /cities/{id}/weather использует SessionLocal напрямую,
-    # поэтому для него также подменяем фабрику сессий.
-    monkeypatch.setattr(main, "SessionLocal", TestingSessionLocal)
+    monkeypatch.setitem(main.app.state._state, "db_engine", test_engine)
 
     try:
         with TestClient(main.app) as test_client:
@@ -68,6 +66,7 @@ def test_create_and_read_city(client):
         json={
             "name": "Moscow",
             "country": "Russia",
+            "latitude": 55.75, "longitude": 37.62,
         },
     )
 
@@ -98,6 +97,7 @@ def test_update_and_delete_city(client):
         json={
             "name": "Moscow",
             "country": "Russia",
+            "latitude": 55.75, "longitude": 37.62,
         },
     )
 
@@ -109,6 +109,7 @@ def test_update_and_delete_city(client):
         json={
             "name": "London",
             "country": "United Kingdom",
+            "latitude": 51.5, "longitude": -0.1,
         },
     )
 
@@ -118,7 +119,7 @@ def test_update_and_delete_city(client):
 
     patch_response = client.patch(
         f"/cities/{city_id}",
-        json={"name": "Manchester"},
+        json={"name": "Manchester", "latitude": 53.48, "longitude": -2.24},
     )
 
     assert patch_response.status_code == 200
@@ -142,6 +143,7 @@ def test_invalid_city_data(client):
         json={
             "name": "M",
             "country": "Russia",
+            "latitude": 55.75, "longitude": 37.62,
         },
     )
 
@@ -168,15 +170,18 @@ def test_weather_for_saved_city(client, monkeypatch):
         json={
             "name": "Moscow",
             "country": "Russia",
+            "latitude": 55.75, "longitude": 37.62,
         },
     )
 
     assert create_response.status_code == 201
     city_id = create_response.json()["id"]
 
-    async def fake_get_weather(city, unit, country=None):
+    async def fake_get_weather(location, unit):
+        city, country = location["name"], location["country"]
         assert city == "Moscow"
         assert country == "Russia"
+        assert location["latitude"] == 55.75
 
         return {
             "city": city,
@@ -191,7 +196,7 @@ def test_weather_for_saved_city(client, monkeypatch):
         }
 
     # Подменяем функцию там, где её использует main.py.
-    monkeypatch.setattr(main, "get_weather", fake_get_weather)
+    monkeypatch.setattr(main, "weather_at_location", fake_get_weather)
 
     response = client.get(f"/cities/{city_id}/weather")
 
@@ -215,9 +220,50 @@ def test_weather_service_timeout(client, monkeypatch):
     assert response.json()["error"] == "WEATHER_TIMEOUT"
 
 def test_city_whitespace_is_trimmed_and_blank_rejected(client):
-    response = client.post("/cities", json={"name": "  London  ", "country": " GB "})
+    response = client.post("/cities", json={"name": "  London  ", "country": " GB ", "latitude": 51.5, "longitude": -0.1})
     assert response.status_code == 201
     assert response.json()["name"] == "London"
     assert response.json()["country"] == "GB"
     assert client.post("/cities", json={"name": "  ", "country": "GB"}).status_code == 422
     assert client.get("/weather/current", params={"city": "  "}).status_code == 422
+
+
+def test_patch_rejects_null_and_requires_paired_coordinates(client):
+    created = client.post("/cities", json={"name": "London", "country": "GB", "latitude": 51.5, "longitude": -0.1}).json()
+    city_id = created["id"]
+    for payload in ({"name": None}, {"latitude": None}, {"latitude": 50}, {"name": "Paris"}):
+        assert client.patch(f"/cities/{city_id}", json=payload).status_code == 422
+    assert client.get(f"/cities/{city_id}").json() == created
+    assert client.patch(f"/cities/{city_id}", json={"latitude": 52, "longitude": 0}).status_code == 200
+
+
+def test_location_errors_are_distinct(client, monkeypatch):
+    from exceptions import AmbiguousLocationError, LocationNotFoundError
+    async def missing(*args, **kwargs):
+        raise LocationNotFoundError()
+    monkeypatch.setattr(main, "get_weather", missing)
+    assert client.get("/cities/999").json()["error"] == "CITY_NOT_FOUND"
+    assert client.get("/weather/current?city=London").json()["error"] == "LOCATION_NOT_FOUND"
+    async def ambiguous(*args, **kwargs):
+        raise AmbiguousLocationError([{"name": "London", "latitude": 1, "longitude": 2}])
+    monkeypatch.setattr(main, "get_weather", ambiguous)
+    response = client.get("/weather/current?city=London")
+    assert response.status_code == 409
+    assert response.json()["locations"][0]["latitude"] == 1
+
+
+def test_legacy_city_requires_coordinates_then_uses_them(client, monkeypatch):
+    from sqlalchemy import text
+    with main.app.state.db_engine.begin() as conn:
+        conn.execute(text("INSERT INTO cities (name, country) VALUES ('London', 'GB')"))
+    city = client.get('/cities').json()[0]
+    response = client.get(f"/cities/{city['id']}/weather")
+    assert response.status_code == 409
+    assert response.json()['error'] == 'COORDINATES_REQUIRED'
+    assert client.patch(f"/cities/{city['id']}", json={'latitude': 51.5, 'longitude': -0.1}).status_code == 200
+    async def weather(location, unit):
+        assert (location['latitude'], location['longitude']) == (51.5, -0.1)
+        return {'city': location['name'], 'country': location['country'], 'latitude': 51.5, 'longitude': -0.1,
+                'temperature': 10, 'unit': unit, 'humidity': 60, 'wind_speed': 2}
+    monkeypatch.setattr(main, 'weather_at_location', weather)
+    assert client.get(f"/cities/{city['id']}/weather").status_code == 200

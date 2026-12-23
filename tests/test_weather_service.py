@@ -4,7 +4,7 @@ from fastapi.testclient import TestClient
 
 import main
 import weather_service
-from exceptions import CityNotFoundError, WeatherServiceError, WeatherTimeoutError
+from exceptions import LocationNotFoundError, AmbiguousLocationError, WeatherServiceError, WeatherTimeoutError
 from schemas import TemperatureUnit
 
 
@@ -40,19 +40,33 @@ def test_selects_exact_city_and_country_code(mock_upstream):
     assert requests[1].url.params["latitude"] == "51.5"
 
 
-def test_no_exact_city_match(mock_upstream):
+def test_alternate_name_is_accepted(mock_upstream):
     responses, _ = mock_upstream
-    responses.append(httpx.Response(200, json={"results": [{"name": "Londonville", "country": "United States"}]}))
+    responses.extend([
+        httpx.Response(200, json={"results": [{"name": "München", "country": "Germany", "latitude": 48.1, "longitude": 11.6}]}),
+        httpx.Response(200, json={"current": {"temperature_2m": 20, "relative_humidity_2m": 50, "wind_speed_10m": 12}}),
+    ])
     import asyncio
-    with pytest.raises(CityNotFoundError):
-        asyncio.run(weather_service.get_weather("London"))
+    assert asyncio.run(weather_service.get_weather("Munich")).city == "München"
+
+
+def test_ambiguous_search_returns_choices(mock_upstream):
+    responses, _ = mock_upstream
+    responses.append(httpx.Response(200, json={"results": [
+        {"name": "Springfield", "latitude": 1, "longitude": 2},
+        {"name": "Springfield", "latitude": 3, "longitude": 4},
+    ]}))
+    import asyncio
+    with pytest.raises(AmbiguousLocationError) as error:
+        asyncio.run(weather_service.get_weather("Springfield"))
+    assert len(error.value.locations) == 2
 
 
 def test_no_country_match(mock_upstream):
     responses, _ = mock_upstream
     responses.append(httpx.Response(200, json={"results": [{"name": "London", "country": "United Kingdom", "country_code": "GB"}]}))
     import asyncio
-    with pytest.raises(CityNotFoundError):
+    with pytest.raises(LocationNotFoundError):
         asyncio.run(weather_service.get_weather("London", country="US"))
 
 

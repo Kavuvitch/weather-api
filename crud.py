@@ -10,7 +10,9 @@ from schemas import CityCreate, CityUpdate
 def create_city(db: Session, city: CityCreate):
     new_city = City(
         name=city.name,
-        country=city.country
+        country=city.country,
+        latitude=city.latitude,
+        longitude=city.longitude,
     )
 
     db.add(new_city)
@@ -40,6 +42,8 @@ def update_city(
 ):
     city.name = city_data.name
     city.country = city_data.country
+    city.latitude = city_data.latitude
+    city.longitude = city_data.longitude
 
     db.commit()
     db.refresh(city)
@@ -54,8 +58,7 @@ def patch_city(
     city_data: CityUpdate
 ):
     update_data = city_data.model_dump(
-        exclude_unset=True,
-        exclude_none=True
+        exclude_unset=True
     )
 
     for field, value in update_data.items():

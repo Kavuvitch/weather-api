@@ -33,11 +33,13 @@ python -m uvicorn main:app --reload
 
 ```bash
 curl 'http://127.0.0.1:8000/weather/current?city=London&unit=fahrenheit'
-curl -X POST http://127.0.0.1:8000/cities -H 'Content-Type: application/json' -d '{"name":"London","country":"GB"}'
+curl -X POST http://127.0.0.1:8000/cities -H 'Content-Type: application/json' -d '{"name":"London","country":"GB","latitude":51.5085,"longitude":-0.1257}'
 curl http://127.0.0.1:8000/cities/1/weather
 ```
 
-`unit` принимает `celsius` (по умолчанию) или `fahrenheit`; скорость ветра возвращается в км/ч. Название сохранённого города должно точно совпадать с названием в результатах геокодирования Open-Meteo; регистр и пробелы по краям не учитываются. Страна задаётся английским названием из Open-Meteo или двухбуквенным кодом ISO 3166-1, например `United Kingdom` или `GB`. Сервис проверяет до 100 результатов. Если в одной стране есть несколько городов с одним названием, используется первый результат Open-Meteo. Для однозначного выбора по региону или координатам потребуется расширить модель данных.
+`unit` принимает `celsius` (по умолчанию) или `fahrenheit`; скорость ветра возвращается в км/ч. Используйте `GET /locations?city=London`, чтобы получить варианты с регионом и координатами; можно также указать `country=GB` или английское название страны. Сохраните выбранные координаты вместе с названием и страной. Если `/weather/current` находит несколько мест, он возвращает `409 AMBIGUOUS_LOCATION` со списком вариантов. Если место не найдено, возвращается `404 LOCATION_NOT_FOUND`; отсутствующий ID города даёт `404 CITY_NOT_FOUND`.
+
+При обновлении старой базы столбцы координат добавляются автоматически, а существующие города сохраняются. Для них запрос погоды вернёт `409 COORDINATES_REQUIRED`, пока координаты не заданы через `PATCH /cities/{id}`. Новые города и `PUT` требуют обе координаты; `PATCH` принимает обе координаты вместе и отклоняет `null`. При изменении названия или страны также передайте обе координаты.
 
 ### Тесты
 
@@ -80,11 +82,13 @@ By default, the SQLite database is created at `./weather.db`. Set the `DATABASE_
 
 ```bash
 curl 'http://127.0.0.1:8000/weather/current?city=London&unit=fahrenheit'
-curl -X POST http://127.0.0.1:8000/cities -H 'Content-Type: application/json' -d '{"name":"London","country":"GB"}'
+curl -X POST http://127.0.0.1:8000/cities -H 'Content-Type: application/json' -d '{"name":"London","country":"GB","latitude":51.5085,"longitude":-0.1257}'
 curl http://127.0.0.1:8000/cities/1/weather
 ```
 
-`unit` can be `celsius` (the default) or `fahrenheit`; wind speed is returned in km/h. A saved city's name must exactly match a name in Open-Meteo's geocoding results; letter case and surrounding whitespace are ignored. Specify the country using its English name from Open-Meteo or its two-letter ISO 3166-1 code, such as `United Kingdom` or `GB`. The service checks up to 100 results. If a country has multiple cities with the same name, the first result from Open-Meteo is used. Selecting a location unambiguously by region or coordinates would require extending the data model.
+`unit` can be `celsius` (the default) or `fahrenheit`; wind speed is returned in km/h. Use `GET /locations?city=London` to find candidates with regions and coordinates; optionally filter with `country=GB` or an English country name. Save the selected coordinates with the name and country. If `/weather/current` finds multiple locations, it returns `409 AMBIGUOUS_LOCATION` with the candidates. An unknown place returns `404 LOCATION_NOT_FOUND`; an unknown saved city ID returns `404 CITY_NOT_FOUND`.
+
+On startup, existing databases are upgraded with coordinate columns and existing cities are preserved. Their weather endpoint returns `409 COORDINATES_REQUIRED` until coordinates are supplied using `PATCH /cities/{id}`. New cities and `PUT` require both coordinates; `PATCH` accepts both together and rejects `null`. Include both coordinates when changing a name or country.
 
 ### Tests
 

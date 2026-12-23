@@ -36,7 +36,8 @@ def register_error_handlers(app: FastAPI):
             status_code=exc.status_code,
             content={
                 "error": exc.error_code,
-                "detail": exc.message
+                "detail": exc.message,
+                **({"locations": exc.locations} if hasattr(exc, "locations") else {})
             }
         )
 
